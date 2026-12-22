@@ -1,0 +1,43 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+*.egg-info/
+.eggs/
+build/
+dist/
+*.spec
+
+# Test, lint & coverage caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Client data files (LGPD / privacy protection)
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.zip
+
+# DuckDB & temporary files
+*.duckdb
+*.duckdb.wal
+*.tmp
+
+# IDEs & OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

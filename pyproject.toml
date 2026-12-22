@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "contact-formatter-api"
+version = "1.0.0"
+description = "Brazilian WhatsApp contact normalizer, currency formatter, and Cloudflare R2 Parquet tag storage."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
+    "uvicorn>=0.34.0,<1.0.0",
+    "python-multipart>=0.0.20,<1.0.0",
+    "jinja2>=3.1.6,<4.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "openpyxl>=3.1.5,<4.0.0",
+    "boto3>=1.36.0,<2.0.0",
+    "duckdb>=1.2.0,<3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<10.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "ruff>=0.9.0,<1.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+br_contact_formatter = [
+    "web/templates/*.html",
+    "web/static/css/*.css",
+    "web/static/js/*.js",
+    "web/static/assets/*",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 110
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
