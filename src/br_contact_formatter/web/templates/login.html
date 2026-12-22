@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · Formatador de Contatos</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <div class="login-brand">
+      <img class="brand-logo" src="/static/assets/logo.svg" alt="Logo Contact Formatter">
+      <div>
+        <h1>Formatador de Contatos</h1>
+        <p class="muted">Acesse com sua conta para limpar listas de WhatsApp e consultar contatos salvos.</p>
+      </div>
+    </div>
+
+    <form method="post" action="/login" class="login-form">
+      <label class="field">
+        <span>Usuário</span>
+        <input type="text" name="username" autocomplete="username" required autofocus>
+      </label>
+
+      <label class="field">
+        <span>Senha</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+
+      {% if error_message %}
+      <div class="feedback feedback-error" role="alert">{{ error_message }}</div>
+      {% endif %}
+
+      <button type="submit" class="btn btn-primary btn-full">Entrar no painel</button>
+    </form>
+  </main>
+</body>
+</html>

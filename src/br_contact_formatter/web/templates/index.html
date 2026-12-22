@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formatador de Contatos</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="/static/assets/logo.svg" alt="Logo Contact Formatter">
+        <div>
+          <h1>Formatador de Contatos</h1>
+          <p class="muted">Prepare listas de WhatsApp, ajuste valores em reais e organize seus contatos salvos.</p>
+        </div>
+      </div>
+      <form method="post" action="/logout">
+        <button type="submit" class="btn btn-ghost">Sair</button>
+      </form>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Escolha o que deseja fazer">
+      <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="phones">
+        Limpar telefones
+      </button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="currency">
+        Formatar valores (R$)
+      </button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="tags">
+        Listas salvas
+        <span class="tab-count" id="saved-tags-count">0</span>
+      </button>
+    </nav>
+
+    <!-- ABA 1: LIMPAR E MESCLAR TELEFONES -->
+    <section class="panel is-active" id="panel-phones" role="tabpanel">
+      <form id="form-phones" novalidate>
+        <div class="step-block">
+          <div class="step-head">
+            <h2>1. Envie a planilha de contatos</h2>
+            <p class="muted">Aceita CSV ou Excel (.xlsx) com até {{ max_upload_mb }} MB e {{ max_rows_br }} linhas.</p>
+          </div>
+
+          <div class="dropzone" id="drop-phones" tabindex="0" role="button" aria-label="Selecionar planilha de contatos">
+            <input type="file" id="input-phones" name="primary_file" accept=".csv,.xlsx" hidden>
+            <div class="dropzone-empty" id="drop-phones-empty">
+              <p class="dropzone-title">Arraste sua planilha aqui ou clique para escolher</p>
+              <p class="muted">Detectamos separador, acentos e a coluna de WhatsApp automaticamente.</p>
+            </div>
+            <div class="dropzone-file hidden" id="drop-phones-file">
+              <div>
+                <strong id="phones-file-name"></strong>
+                <span class="muted" id="phones-file-size"></span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-phones">Trocar arquivo</button>
+            </div>
+          </div>
+
+          <div id="phones-preview-wrap" class="preview-box hidden">
+            <div class="preview-summary">
+              <p id="phones-summary-text" class="summary-sentence"></p>
+              <label class="inline-select">
+                <span>Coluna de telefone</span>
+                <select id="select-phone-column" name="phone_column"></select>
+              </label>
+            </div>
+            <div class="table-scroll" id="phones-preview-table"></div>
+          </div>
+          <div id="phones-preview-error" class="feedback feedback-error hidden" role="alert"></div>
+        </div>
+
+        <div class="step-block">
+          <div class="step-head">
+            <h2>2. Quer remover quem já recebeu mensagem?</h2>
+            <p class="muted">Compare esta lista com uma lista salva na nuvem ou com outra planilha do computador.</p>
+          </div>
+
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="cross_mode" value="none" checked>
+              <div>
+                <strong>Não cruzar</strong>
+                <span class="muted">Apenas limpa, padroniza e remove repetidos desta planilha.</span>
+              </div>
+            </label>
+
+            <label class="choice-card">
+              <input type="radio" name="cross_mode" value="tag">
+              <div>
+                <strong>Cruzar com uma lista salva</strong>
+                <span class="muted">Remove quem já está em uma tag na nuvem, sem baixar nada antes.</span>
+              </div>
+            </label>
+
+            <label class="choice-card">
+              <input type="radio" name="cross_mode" value="file">
+              <div>
+                <strong>Enviar outra planilha</strong>
+                <span class="muted">Suba um arquivo separado com os contatos já abordados.</span>
+              </div>
+            </label>
+          </div>
+
+          <div id="cross-tag-panel" class="sub-panel hidden">
+            <div class="inline-row">
+              <label class="field flex-1">
+                <span>Escolha a lista salva de já contatados</span>
+                <select id="select-cross-tag" name="contacted_tag"></select>
+              </label>
+              <button type="button" class="btn btn-ghost" id="btn-refresh-cross-tags">Atualizar listas</button>
+            </div>
+            <p class="muted small-note" id="cross-tag-hint"></p>
+          </div>
+
+          <div id="cross-file-panel" class="sub-panel hidden">
+            <div class="dropzone dropzone-compact" id="drop-contacted" tabindex="0" role="button" aria-label="Selecionar planilha de já contatados">
+              <input type="file" id="input-contacted" name="contacted_file" accept=".csv,.xlsx" hidden>
+              <div class="dropzone-empty" id="drop-contacted-empty">
+                <p class="dropzone-title">Arraste a planilha de já contatados ou clique para escolher</p>
+                <p class="muted">Os números encontrados aqui serão removidos da lista pronta.</p>
+              </div>
+              <div class="dropzone-file hidden" id="drop-contacted-file">
+                <div>
+                  <strong id="contacted-file-name"></strong>
+                  <span class="muted" id="contacted-file-size"></span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-contacted">Remover</button>
+              </div>
+            </div>
+            <div id="contacted-preview-wrap" class="preview-box hidden">
+              <p id="contacted-summary-text" class="summary-sentence"></p>
+              <div class="table-scroll" id="contacted-preview-table"></div>
+            </div>
+            <div id="contacted-preview-error" class="feedback feedback-error hidden" role="alert"></div>
+          </div>
+        </div>
+
+        <div class="step-block action-bar">
+          <label class="field compact-field">
+            <span>Formato para baixar</span>
+            <select name="export_format" id="select-export-format">
+              <option value="csv">CSV (planilha pronta para Excel)</option>
+              <option value="txt">TXT (um número por linha)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary" id="btn-process-phones">Limpar e gerar lista</button>
+        </div>
+
+        <div id="phones-error" class="feedback feedback-error hidden" role="alert"></div>
+      </form>
+
+      <div id="phones-result" class="result-panel hidden">
+        <div class="result-header">
+          <div>
+            <h2>Lista pronta para uso</h2>
+            <p class="muted" id="phones-result-subtitle"></p>
+          </div>
+          <a class="btn btn-primary" id="link-download-phones" href="#">Baixar lista pronta (.zip)</a>
+        </div>
+
+        <div class="metric-grid" id="phones-metrics"></div>
+        <div class="ratio-bar" id="phones-bar"></div>
+        <div class="ratio-legend" id="phones-legend"></div>
+
+        <div id="contacted-summary-box" class="contacted-stats hidden">
+          <h3 id="contacted-stats-title">Resumo da lista de já contatados</h3>
+          <div class="table-scroll">
+            <table id="table-contacted-stats"></table>
+          </div>
+        </div>
+
+        <div class="save-cloud-box">
+          <div>
+            <h3>Guardar esta lista para próximos disparos</h3>
+            <p class="muted">Escolha um nome (tag). Se o nome já existir, os novos contatos são somados sem repetir telefones.</p>
+          </div>
+          <div class="save-cloud-controls">
+            <input type="text" id="input-save-tag-phones" list="datalist-tags" maxlength="80" placeholder="Ex.: clientes-vip-2026">
+            <button type="button" class="btn btn-secondary" id="btn-save-phones">Salvar na nuvem</button>
+          </div>
+          <div id="status-save-phones" class="feedback hidden" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: FORMATAR VALORES EM REAIS -->
+    <section class="panel" id="panel-currency" role="tabpanel">
+      <form id="form-currency" novalidate>
+        <div class="step-block">
+          <div class="step-head">
+            <h2>1. Envie a planilha com valores em reais</h2>
+            <p class="muted">Padronizamos formatos como "R$ 1.234,56", "1234.5" ou "(50,00)" para o padrão brasileiro, mantendo todas as outras colunas intactas.</p>
+          </div>
+
+          <div class="dropzone" id="drop-currency" tabindex="0" role="button" aria-label="Selecionar planilha de valores">
+            <input type="file" id="input-currency" name="primary_file" accept=".csv,.xlsx" hidden>
+            <div class="dropzone-empty" id="drop-currency-empty">
+              <p class="dropzone-title">Arraste sua planilha CSV ou Excel aqui</p>
+              <p class="muted">Se o arquivo usar ponto e vírgula (;), mantemos o mesmo separador na saída.</p>
+            </div>
+            <div class="dropzone-file hidden" id="drop-currency-file">
+              <div>
+                <strong id="currency-file-name"></strong>
+                <span class="muted" id="currency-file-size"></span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-currency">Trocar arquivo</button>
+            </div>
+          </div>
+
+          <div id="currency-preview-wrap" class="preview-box hidden">
+            <p id="currency-summary-text" class="summary-sentence"></p>
+            <div class="column-chips" id="currency-column-chips" role="radiogroup" aria-label="Escolha a coluna de valores em reais"></div>
+            <div class="table-scroll" id="currency-preview-table"></div>
+          </div>
+          <div id="currency-preview-error" class="feedback feedback-error hidden" role="alert"></div>
+        </div>
+
+        <div class="step-block action-bar">
+          <p class="muted">Os valores que não parecerem dinheiro são mantidos como estavam para evitar perda de dados.</p>
+          <button type="submit" class="btn btn-primary" id="btn-process-currency">Formatar valores</button>
+        </div>
+
+        <div id="currency-error" class="feedback feedback-error hidden" role="alert"></div>
+      </form>
+
+      <div id="currency-result" class="result-panel hidden">
+        <div class="result-header">
+          <div>
+            <h2>Planilha formatada</h2>
+            <p class="muted">Confira o resumo e baixe o arquivo pronto para abrir no Excel.</p>
+          </div>
+          <a class="btn btn-primary" id="link-download-currency" href="#">Baixar planilha formatada (.csv)</a>
+        </div>
+
+        <div class="metric-grid" id="currency-metrics"></div>
+
+        <div class="save-cloud-box">
+          <div>
+            <h3>Guardar também em uma lista salva (opcional)</h3>
+            <p class="muted">Disponível quando a planilha também contém uma coluna de telefone identificável.</p>
+          </div>
+          <div class="save-cloud-controls">
+            <input type="text" id="input-save-tag-currency" list="datalist-tags" maxlength="80" placeholder="Ex.: pedidos-dezembro">
+            <button type="button" class="btn btn-secondary" id="btn-save-currency">Salvar na nuvem</button>
+          </div>
+          <div id="status-save-currency" class="feedback hidden" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: LISTAS SALVAS (SEMPRE ACESSÍVEL) -->
+    <section class="panel" id="panel-tags" role="tabpanel">
+      <div class="step-block">
+        <div class="tags-toolbar">
+          <div>
+            <h2>Suas listas salvas na nuvem</h2>
+            <p class="muted">Consulte os contatos já consolidados sem repetição, baixe em CSV ou use direto como "Já contatados".</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-refresh-tags">Atualizar</button>
+        </div>
+
+        <div id="tags-status" class="feedback hidden" role="status"></div>
+
+        <div id="tags-empty" class="empty-state hidden">
+          <p><strong>Nenhuma lista salva ainda.</strong></p>
+          <p class="muted">Depois de limpar uma planilha em "Limpar telefones", você pode guardá-la com um nome aqui para reutilizar nos próximos disparos.</p>
+        </div>
+
+        <div id="tags-browser" class="tags-browser hidden">
+          <div class="tags-sidebar">
+            <input type="search" id="input-filter-tags" placeholder="Filtrar listas pelo nome...">
+            <div class="tags-list" id="tags-list"></div>
+          </div>
+
+          <div class="tags-detail" id="tags-detail">
+            <div class="empty-state" id="tags-detail-placeholder">
+              <p class="muted">Selecione uma lista ao lado para visualizar os contatos e baixar.</p>
+            </div>
+
+            <div id="tags-detail-content" class="hidden">
+              <div class="detail-header">
+                <div>
+                  <h3 id="tag-detail-title"></h3>
+                  <p class="muted" id="tag-detail-meta"></p>
+                </div>
+                <div class="detail-actions">
+                  <a class="btn btn-primary" id="link-download-tag" href="#">Baixar CSV completo</a>
+                  <button type="button" class="btn btn-secondary" id="btn-use-tag-as-contacted">Usar como "Já contatados"</button>
+                </div>
+              </div>
+              <div class="table-scroll" id="tag-detail-table"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <datalist id="datalist-tags"></datalist>
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>
