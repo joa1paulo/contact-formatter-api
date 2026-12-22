@@ -1,0 +1,57 @@
+services:
+  s3:
+    image: rustfs/rustfs:latest
+    container_name: contact-formatter-s3
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${R2_ACCESS_KEY_ID:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${R2_SECRET_ACCESS_KEY:-rustfsadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - app-network
+
+  app:
+    build: .
+    container_name: contact-formatter-app
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    environment:
+      PORT: ${PORT:-8000}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-dev-only-admin-password-1234}
+      SESSION_SECRET_KEY: ${SESSION_SECRET_KEY:-dev-only-session-secret-key-change-in-production-32}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-100}
+      MAX_LINHAS: ${MAX_LINHAS:-1000000}
+      SPOOL_RAM_MB: ${SPOOL_RAM_MB:-4}
+      DUCKDB_MEMORY_LIMIT: ${DUCKDB_MEMORY_LIMIT:-160MB}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-contact-formatter-dev}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-rustfsadmin}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-rustfsadmin}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ENDPOINT_URL: ${R2_ENDPOINT_URL:-http://s3:9000}
+    depends_on:
+      s3:
+        condition: service_healthy
+    networks:
+      - app-network
+
+volumes:
+  s3-data:
+
+networks:
+  app-network:
+    driver: bridge
